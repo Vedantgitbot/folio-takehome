@@ -1,5 +1,4 @@
 <?php
-
 require __DIR__ . '/lib/bootstrap.php';
 
 $dbPath = __DIR__ . '/db.sqlite';
@@ -10,18 +9,24 @@ if (file_exists($dbPath)) {
 $pdo = db();
 $pdo->exec(file_get_contents(__DIR__ . '/schema.sql'));
 
+// Run migrations in order
+foreach (glob(__DIR__ . '/migrations/*.sql') as $file) {
+    $pdo->exec(file_get_contents($file));
+}
+
 $pdo->exec("
     INSERT INTO staff (email, name) VALUES
         ('freddy@folio.example', 'Freddy Folio')
 ");
 
 $stmt = $pdo->prepare('
-    INSERT INTO documents (title, body, created_by)
-    VALUES (?, ?, 1)
+    INSERT INTO documents (title, body, created_by, slug)
+    VALUES (?, ?, 1, ?)
 ');
 $stmt->execute([
     'Welcome Packet',
     "Welcome to Folio!\n\nThis is the body of your welcome packet.",
+    'welcome-packet',
 ]);
 $docId = (int) $pdo->lastInsertId();
 

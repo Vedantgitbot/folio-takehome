@@ -1,5 +1,4 @@
 <?php
-
 require __DIR__ . '/../lib/bootstrap.php';
 require __DIR__ . '/../lib/layout.php';
 
@@ -14,6 +13,7 @@ $stmt = db()->prepare('
 $stmt->execute([$token]);
 $doc = $stmt->fetch();
 
+// Share token not found
 if (!$doc) {
     http_response_code(404);
     render_header('Not found');
@@ -27,12 +27,23 @@ if (!$doc) {
     exit;
 }
 
+// Scheduled publishing check
+if (!empty($doc['publish_at']) && $doc['publish_at'] > date('Y-m-d H:i:s')) {
+    http_response_code(403);
+    render_header('Not yet available');
+    ?>
+    <div class="centered-message">
+        <h1>Not yet available</h1>
+        <p>This document will be available on <?= h($doc['publish_at']) ?>.</p>
+    </div>
+    <?php
+    render_footer();
+    exit;
+}
+
 render_header($doc['title']);
 ?>
-
 <h1 class="page-title"><?= h($doc['title']) ?></h1>
 <p class="meta">Shared with <?= h($doc['recipient_email']) ?></p>
-
 <pre class="doc-body"><?= h($doc['body']) ?></pre>
-
 <?php render_footer(); ?>
